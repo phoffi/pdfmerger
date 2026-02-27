@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Seiten nebeneinander</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="drop-area">
+        <h1>PDFs hierher ziehen</h1>
+        <p>Ziehen Sie zwei PDF-Dateien (z. B. Deutschlandticket) auf diese Seite.</p>
+        <p>Die erste Seite jeder PDF wird nebeneinander auf einer A4-Seite dargestellt.</p>
+        <p>Danach können Sie den Browser zum Drucken benutzen (Strg+P).</p>
+    </div>
+    <div id="pages"></div>
+
+    <!-- PDF.js von CDN; aktuelle Version nutzen -->
+    <script src="https://unpkg.com/pdfjs-dist@3.7.107/build/pdf.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
