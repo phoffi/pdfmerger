@@ -10,7 +10,7 @@
     <div id="drop-area">
         <h1>PDFs hierher ziehen</h1>
         <p>Ziehen Sie zwei PDF-Dateien (z. B. Deutschlandticket) auf diese Seite.</p>
-        <p>Die erste Seite jeder PDF wird nebeneinander auf einer A4-Hochformatseite dargestellt. Die eingebundenen Seiten werden dabei nicht skaliert.</p>
+        <p>Die erste Seite jeder PDF wird nebeneinander auf einer A4-Hochformatseite dargestellt. Die eingebundenen Seiten werden dabei nicht skaliert – die Ausgabe nutzt vektorbasierte Zusammenführung für volle Qualität.</p>
         <p>Anschließend können Sie das Ergebnis als neue PDF herunterladen.</p>
     </div>
     <div id="pages"></div>
@@ -18,7 +18,9 @@
 
     <!-- PDF.js von CDN; aktuelle Version nutzen -->
     <script src="https://unpkg.com/pdfjs-dist@3.7.107/build/pdf.min.js"></script>
-    <!-- jsPDF für PDF-Erzeugung -->
+    <!-- pdf-lib für native PDF-Manipulation (bessere Qualität) -->
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <!-- jsPDF bleibt für Abwärtskompatibilität, kann aber entfallen -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="script.js"></script>
 </body>

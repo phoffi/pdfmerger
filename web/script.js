@@ -41,58 +41,74 @@ async function loadAndRender(files) {
     const btn = document.getElementById('download-btn');
     if (btn) btn.style.display = 'none';
 
+    // read raw bytes for pdf-lib merger
+    const buffers = await Promise.all(files.map(f => f.arrayBuffer()));
+    const mergedBytes = await mergePdfs(buffers);
+    // show preview using pdf.js at higher resolution
     const canvases = [];
-    for (const file of files) {
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+    for (const buffer of buffers) {
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
         const page = await pdf.getPage(1);
-        const viewport = page.getViewport({scale: 1});
-        // Rendere Seite auf temporärem Canvas
+        const scale = window.devicePixelRatio || 2;
+        const viewport = page.getViewport({ scale });
         const canvas = document.createElement('canvas');
         const context = canvas.getContext('2d');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
-        await page.render({canvasContext: context, viewport}).promise;
+        await page.render({ canvasContext: context, viewport }).promise;
         canvases.push(canvas);
     }
 
-    // Erstelle ein kombiniertes Canvas, das die beiden Seiten nebeneinander
     if (canvases.length === 2) {
         const c1 = canvases[0];
         const c2 = canvases[1];
         const combined = document.createElement('canvas');
-        const scale = 1; // nicht skalieren, wir konvertieren später direkt in PDF-Punkte
+        const scale = 1; // kein zusätzlicher Skalierungsfaktor für die Anzeige
         combined.width = (c1.width + c2.width) * scale;
         combined.height = Math.max(c1.height, c2.height) * scale;
         const ctx = combined.getContext('2d');
         ctx.drawImage(c1, 0, 0, c1.width * scale, c1.height * scale);
         ctx.drawImage(c2, c1.width * scale, 0, c2.width * scale, c2.height * scale);
         pages.appendChild(combined);
-        showDownloadButton(combined);
+        showDownloadButton(mergedBytes);
     } else {
         canvases.forEach(c => pages.appendChild(c));
     }
 }
 
 // zeigt den Download-Button und hängt die Erzeugung der PDF an das Canvas
-function showDownloadButton(canvas) {
+function showDownloadButton(data) {
     const btn = document.getElementById('download-btn');
     btn.style.display = 'inline-block';
-    btn.onclick = () => createPdf(canvas);
+    btn.onclick = () => downloadPdf(data);
 }
 
-// Erzeugt eine A4-Hochformat-PDF aus dem übergebenen Canvas
-function createPdf(canvas) {
-    // jsPDF exportiert in Punkten (pt). Ein Pixel entspricht etwa 0.75 pt (96dpi vs 72dpi).
-    const pxToPt = 0.75;
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
-    const imgData = canvas.toDataURL('image/png');
+function downloadPdf(bytes) {
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'merged.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+}
 
-    const imgWidth = canvas.width * pxToPt;
-    const imgHeight = canvas.height * pxToPt;
+// Erzeugt eine A4-Hochformat-PDF mit den ersten Seiten nebeneinander ohne Skalierung
+async function mergePdfs(buffers) {
+    const { PDFDocument } = window.PDFLib;
+    const outputPdf = await PDFDocument.create();
+    const a4Width = 595.28; // pt
+    const a4Height = 841.89;
+    const page = outputPdf.addPage([a4Width, a4Height]);
 
-    // Zeichne das Bild bei (0,0). Es wird nicht skaliert, nur umgerechnet.
-    pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-    pdf.save('merged.pdf');
+    const docs = await Promise.all(buffers.map(b => PDFDocument.load(b)));
+    const [p1] = await outputPdf.copyPages(docs[0], [0]);
+    const [p2] = await outputPdf.copyPages(docs[1], [0]);
+
+    // direkte Zeichnung ohne Skalierung; Positionierung nebeneinander
+    const { width: w1, height: h1 } = p1.getSize();
+    page.drawPage(p1, { x: 0, y: a4Height - h1, width: w1, height: h1 });
+    page.drawPage(p2, { x: w1, y: a4Height - p2.getSize().height, width: p2.getSize().width, height: p2.getSize().height });
+
+    return await outputPdf.save();
 }
